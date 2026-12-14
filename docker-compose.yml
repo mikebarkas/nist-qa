@@ -1,0 +1,18 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: nist
+      POSTGRES_PASSWORD: nist  # local development only
+      POSTGRES_DB: nist
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"  # 5433 on the host: aviation-rag's database already uses 5432
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nist"]
+      interval: 2s
+      retries: 15
+
+volumes:
+  pgdata:
