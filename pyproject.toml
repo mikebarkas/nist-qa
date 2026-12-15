@@ -8,3 +8,14 @@ dependencies = [
     "pgvector>=0.4",
     "psycopg[binary]>=3.2",
 ]
+
+# The `nist` command. uv installs it into .venv when the project has a build backend.
+[project.scripts]
+nist = "app.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]

@@ -40,6 +40,6 @@ Retrieval-augmented generation (RAG) over the NIST SP 800-53 Rev 5 security and 
 
 ## Run
 
-- Commands are in the README: `docker compose up -d --wait`, then `uv run python -m app.ingest` (download → parse → embed → store, safe to re-run) and `uv run python -m app.search "..."`
+- Commands are in the README: `docker compose up -d --wait`, then `uv run python -m app.ingest` (download → parse → embed → store, safe to re-run) and `uv run nist ask | show | search`
 - Postgres listens on host port 5433, not 5432, so it does not clash with another local database
 - `data/controls.jsonl` is the contract between parsing and embedding: check it (`python3 -m app.check`) before embedding again
