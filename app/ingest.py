@@ -48,11 +48,13 @@ def main() -> int:
             with conn.cursor() as cur:
                 cur.executemany(
                     """INSERT INTO controls
-                       (id, oscal_id, family, family_title, title, parent, enhancement, content, embedding)
-                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                       (id, oscal_id, family, family_title, title, parent, enhancement,
+                        withdrawn, replaced_by, content, embedding)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                     [
                         (r["id"], r["oscal_id"], r["family"], r["family_title"], r["title"],
-                         r["parent"], r["enhancement"], r["text"], np.array(v))
+                         r["parent"], r["enhancement"], r["withdrawn"], r["replaced_by"],
+                         r["text"], np.array(v))
                         for r, v in zip(records, vectors)
                     ],
                 )

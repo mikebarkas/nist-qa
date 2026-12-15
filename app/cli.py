@@ -45,7 +45,7 @@ def cmd_show(args) -> int:
     with connect() as conn:
         control = get_control(conn, args.control_id)
     if control is None:
-        print(f"{args.control_id} not found (withdrawn, or not a control ID)", file=sys.stderr)
+        print(f"{args.control_id} not found (not a control ID)", file=sys.stderr)
         return 1
     print(control.content)
     return 0

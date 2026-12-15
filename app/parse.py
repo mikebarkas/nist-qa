@@ -134,19 +134,67 @@ def control_text(label: str, title: str, control: dict, params: dict) -> str:
     return "\n".join(lines)
 
 
+# Withdrawn controls link to where their content went: rel "incorporated-into" or "moved-to".
+LINK_WORDS = {"incorporated-into": "incorporated into", "moved-to": "moved to"}
+
+
+def withdrawn_record(label: str, title: str, control: dict, labels: dict, families: dict) -> tuple[str, list[str]]:
+    """Return (text, replaced_by) for a withdrawn control.
+
+    Most links point to a control ("#ac-2"). Two do not: ac-2.10 points to a statement
+    item ("#ac-2_smt.k", published as "AC-2k") and sa-12 to a whole family ("#sr").
+    Two withdrawn controls have no links, only a one-line statement.
+    """
+    targets = {}  # rel -> list of names, in catalog order
+    replaced_by = []  # control IDs that retrieval can look up
+    for link in control.get("links", []):
+        if link["rel"] not in LINK_WORDS:
+            continue
+        ref = link["href"].lstrip("#")
+        control_ref, _, item = ref.partition("_smt.")
+        if control_ref in labels:
+            name = labels[control_ref] + item  # "AC-2" or "AC-2k"
+            replaced_by.append(labels[control_ref])
+        elif ref in families:
+            name = f"the {families[ref]} family"
+        else:
+            name = ref
+        targets.setdefault(link["rel"], []).append(name)
+
+    if targets:
+        reason = "; ".join(f"{LINK_WORDS[rel]} {', '.join(names)}" for rel, names in targets.items())
+    else:
+        statement = find_part(control, "statement")
+        reason = statement.get("prose", "") if statement else ""
+    text = f"{label} {title}\nWithdrawn: {reason.rstrip('.')}."
+    return text, list(dict.fromkeys(replaced_by))
+
+
 def parse(catalog: dict) -> tuple[list[dict], int]:
-    """Return (records, number of withdrawn controls skipped)."""
+    """Return (records, number of withdrawn controls among them).
+
+    Withdrawn controls get a small record that says where their content went, so a
+    question about one (AC-13) can be answered from the controls that replaced it.
+    """
     params = build_param_index(catalog)
+    labels = {
+        control["id"]: prop(control, "label")
+        for group in catalog["groups"]
+        for control, _ in walk_controls(group.get("controls", []))
+    }
+    families = {group["id"]: f"{prop(group, 'label')} ({group['title']})" for group in catalog["groups"]}
     records = []
     withdrawn = 0
 
     for group in catalog["groups"]:
         family = prop(group, "label")  # "AC"
         for control, parent in walk_controls(group.get("controls", [])):
+            label = prop(control, "label")  # "AC-2" or "SC-7(5)"
             if is_withdrawn(control):
                 withdrawn += 1
-                continue
-            label = prop(control, "label")  # "AC-2" or "SC-7(5)"
+                text, replaced_by = withdrawn_record(label, control["title"], control, labels, families)
+            else:
+                text, replaced_by = control_text(label, control["title"], control, params), []
             records.append({
                 "id": label,
                 "oscal_id": control["id"],
@@ -155,7 +203,9 @@ def parse(catalog: dict) -> tuple[list[dict], int]:
                 "title": control["title"],
                 "parent": prop(parent, "label") if parent else None,
                 "enhancement": parent is not None,
-                "text": control_text(label, control["title"], control, params),
+                "withdrawn": is_withdrawn(control),
+                "replaced_by": replaced_by,  # control IDs a withdrawn control points to
+                "text": text,
             })
 
     return records, withdrawn
@@ -173,7 +223,7 @@ def main() -> int:
         for record in records:
             f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
-    print(f"Wrote {len(records)} chunks to {OUTPUT_PATH} (skipped {withdrawn} withdrawn)")
+    print(f"Wrote {len(records)} chunks to {OUTPUT_PATH} ({withdrawn} of them withdrawn)")
     return 0
 
 
