@@ -2,7 +2,7 @@
 
 Question answering (RAG) over the NIST SP 800-53 Rev 5 security and privacy controls, from the official OSCAL JSON catalog. A learning project in plain Python: no frameworks.
 
-Status: ingest, answers with a local LLM (`nist ask`) and evals done: 17 of 22 eval questions pass. Next: hybrid search, for the retrieval misses the evals found.
+Status: ingest, search, answers with a local LLM (`nist ask`) and evals done: 19 of 22 eval questions pass. Next: answer quality (refusals with the right control retrieved) and other model providers.
 
 ## Requirements
 
@@ -32,6 +32,8 @@ uv run nist search "encrypt data at rest" -k 10            # nearest controls an
 ```
 
 Quote control IDs: the shell reads `(` `)` as syntax.
+
+How `nist ask` finds controls: control IDs typed in the question (`SC-7(5)`, `ac-2`) are looked up exactly. Then the model rewrites the question into the catalog's words ("MFA for admins" becomes "multi-factor authentication, identification and authentication of organizational users"), and vector search uses the rewrite; `nist ask` prints it as "Searched for". `nist search` uses your words as typed.
 
 `data/` is not committed. Source: [usnistgov/oscal-content](https://github.com/usnistgov/oscal-content), `nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json`.
 
