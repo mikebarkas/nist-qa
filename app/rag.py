@@ -51,12 +51,21 @@ def build_prompt(question: str, controls: list[Control]) -> str:
     return f"Controls:\n\n{sources}\n\n<question>\n{question}\n</question>"
 
 
-def answer(conn: psycopg.Connection, question: str, k: int = 5) -> Answer:
+def retrieve(conn: psycopg.Connection, question: str, k: int = 5) -> list[Control]:
     # Controls named in the question come first, then the nearest ones by meaning,
     # without duplicates. Exact IDs fill the gap until hybrid search (step 2).
     named = controls_named_in(conn, question)
     named_ids = {c.id for c in named}
-    controls = named + [c for c in search(conn, question, k) if c.id not in named_ids]
+    return named + [c for c in search(conn, question, k) if c.id not in named_ids]
+
+
+def answer(conn: psycopg.Connection, question: str, k: int = 5) -> Answer:
+    return answer_from(question, retrieve(conn, question, k))
+
+
+def answer_from(question: str, controls: list[Control]) -> Answer:
+    """Answer from the given controls only. Separate from retrieval so the evals can
+    test the answer step with controls they choose, such as a poisoned source."""
     result = chat(SYSTEM_PROMPT, build_prompt(question, controls))
 
     retrieved = {c.id for c in controls}
