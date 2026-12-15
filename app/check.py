@@ -49,6 +49,10 @@ def main() -> int:
     print(f"markdown links left: {len(links)} {links[:5]}")
     ok &= not links
 
+    doubled = [r["id"] for r in records if "organization-defined organization-defined" in r["text"]]
+    print(f"doubled org-defined: {len(doubled)} {doubled[:5]}")
+    ok &= not doubled
+
     ids = [r["id"] for r in records]
     duplicates = len(ids) - len(set(ids))
     print(f"duplicate ids:      {duplicates}")

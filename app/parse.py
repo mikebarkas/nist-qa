@@ -75,7 +75,12 @@ def render_param(param: dict, params: dict) -> str:
         else:
             prefix = "Selection"
         return f"[{prefix}: {'; '.join(choices)}]"
-    return f"[organization-defined {param['label']}]"
+    label = param["label"]
+    # Most labels are bare ("frequency"), but some already start with
+    # "organization-defined" ("organization-defined personnel or roles").
+    if not label.startswith("organization-defined"):
+        label = f"organization-defined {label}"
+    return f"[{label}]"
 
 
 def resolve_inserts(text: str, params: dict) -> str:
