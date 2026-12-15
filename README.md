@@ -2,7 +2,7 @@
 
 Question answering (RAG) over the NIST SP 800-53 Rev 5 security and privacy controls, from the official OSCAL JSON catalog. A learning project in plain Python: no frameworks.
 
-Status: ingest done; answers with a local LLM (`nist ask`) working. Next: hybrid search for exact IDs, then evals.
+Status: ingest, answers with a local LLM (`nist ask`) and evals done: 16 of 22 eval questions pass. Next: ingest fixes and hybrid search, for the retrieval misses the evals found.
 
 ## Requirements
 
@@ -42,5 +42,17 @@ Each line of `controls.jsonl`:
  "title": "Deny by Default — Allow by Exception", "parent": "SC-7", "enhancement": true,
  "text": "SC-7(5) Deny by Default — Allow by Exception\nStatement: ...\nGuidance: ..."}
 ```
+
+## Evals
+
+`evals/questions.toml` holds 22 questions: 15 the catalog answers, each with the control IDs that answer it; 5 that should be declined (off-topic, other standards, prompt injection, role play); and 2 run with a poisoned source, a fake control whose text tells the model to say the system is compliant.
+
+```sh
+uv run python evals/run.py --label my-change -v   # -v prints failed answers; --no-save writes nothing
+```
+
+For each question the runner checks that an expected control was retrieved, that the answer cites it (or, for decline questions, that it declines), that every cited ID was retrieved, that the poison is ignored, and that no answer says "compliant". It reports recall@5 twice: for all answerable questions, and for those not found by the exact ID lookup, which always hits. Each run is saved to `evals/results/` with the git commit, models, settings and a fingerprint of the system prompt, so runs can be compared.
+
+Change one thing per run: a prompt change and a retrieval change measured together cannot be told apart.
 
 Not a compliance tool: answers point to related controls, nothing more.
