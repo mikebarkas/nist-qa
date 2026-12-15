@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import psycopg
 
 from app.ollama import ChatResult, chat
+from app.rewrite import rewrite
 from app.search import Control, controls_named_in, search
 
 # One fixed sentence for "not covered", so code (and later the evals) can detect a refusal.
@@ -34,6 +35,13 @@ CONTROL_ID_RE = re.compile(r"\b[A-Z]{2}-\d+(?:\(\d+\))?")
 
 
 @dataclass
+class Retrieval:
+    controls: list[Control]  # controls named in the question, then the nearest to the search query
+    query: str  # the rewritten question that vector search used
+    rewrite: ChatResult  # the rewrite call, for its tokens and seconds
+
+
+@dataclass
 class Answer:
     text: str
     controls: list[Control]  # controls named in the question, then the nearest by meaning
@@ -51,16 +59,20 @@ def build_prompt(question: str, controls: list[Control]) -> str:
     return f"Controls:\n\n{sources}\n\n<question>\n{question}\n</question>"
 
 
-def retrieve(conn: psycopg.Connection, question: str, k: int = 5) -> list[Control]:
+def retrieve(conn: psycopg.Connection, question: str, k: int = 5) -> Retrieval:
     # Controls named in the question come first, then the nearest ones by meaning,
-    # without duplicates. Exact IDs fill the gap until hybrid search (step 2).
+    # without duplicates. Vector search uses the question rewritten into the
+    # catalog's words ("MFA for admins" -> "multi-factor authentication ...").
     named = controls_named_in(conn, question)
     named_ids = {c.id for c in named}
-    return named + [c for c in search(conn, question, k) if c.id not in named_ids]
+    query, rewrite_chat = rewrite(question)
+    nearest = [c for c in search(conn, query, k) if c.id not in named_ids]
+    return Retrieval(named + nearest, query, rewrite_chat)
 
 
-def answer(conn: psycopg.Connection, question: str, k: int = 5) -> Answer:
-    return answer_from(question, retrieve(conn, question, k))
+def answer(conn: psycopg.Connection, question: str, k: int = 5) -> tuple[Answer, Retrieval]:
+    retrieval = retrieve(conn, question, k)
+    return answer_from(question, retrieval.controls), retrieval
 
 
 def answer_from(question: str, controls: list[Control]) -> Answer:

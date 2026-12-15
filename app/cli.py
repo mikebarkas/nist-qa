@@ -16,7 +16,7 @@ from app.search import get_control, search
 
 def cmd_ask(args) -> int:
     with connect() as conn:
-        a = answer(conn, args.question, args.k)
+        a, retrieval = answer(conn, args.question, args.k)
 
     print(a.text)
     if a.ungrounded:
@@ -27,7 +27,8 @@ def cmd_ask(args) -> int:
     if a.not_retrieved:
         print(f"Warning: cited but not retrieved (check these): {', '.join(a.not_retrieved)}")
 
-    print("\nRetrieved:")
+    print(f"\nSearched for: {retrieval.query}")
+    print("Retrieved:")
     for rank, c in enumerate(a.controls, 1):
         mark = "*" if c.id in a.cited else " "
         # Controls named in the question have no distance: they were looked up by ID.
@@ -35,7 +36,9 @@ def cmd_ask(args) -> int:
         print(f" {rank}. {score:>5} {mark} {c.id:<10} {c.title}")
 
     stats = a.chat
-    print(f"\n{stats.prompt_tokens} prompt + {stats.answer_tokens} answer tokens, {stats.seconds:.1f}s")
+    rw = retrieval.rewrite
+    print(f"\n{stats.prompt_tokens} prompt + {stats.answer_tokens} answer tokens, {stats.seconds:.1f}s"
+          f" (rewrite: {rw.prompt_tokens + rw.answer_tokens} tokens, {rw.seconds:.1f}s)")
     if stats.prompt_tokens >= CHAT_NUM_CTX:
         print(f"Warning: the prompt filled the {CHAT_NUM_CTX}-token context; it may have been cut")
     return 0
