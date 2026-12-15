@@ -2,13 +2,13 @@
 
 Question answering (RAG) over the NIST SP 800-53 Rev 5 security and privacy controls, from the official OSCAL JSON catalog. A learning project in plain Python: no frameworks.
 
-Status: step 1 (ingest) done: download, parse to JSONL, check, embed, store, search. Next: answers with an LLM.
+Status: ingest, answers with a local LLM (`nist ask`) and evals done: 17 of 22 eval questions pass. Next: hybrid search, for the retrieval misses the evals found.
 
 ## Requirements
 
 - Python 3.12+ and [uv](https://docs.astral.sh/uv/)
 - Docker (Postgres with pgvector)
-- [Ollama](https://ollama.com) with `nomic-embed-text` (`ollama pull nomic-embed-text`). Set `OLLAMA_URL` if it runs on another machine; see `.env.example`
+- [Ollama](https://ollama.com) with `nomic-embed-text` and `llama3.1:8b` (`ollama pull nomic-embed-text` and `ollama pull llama3.1:8b`). Set `OLLAMA_URL` if it runs on another machine; see `.env.example`
 
 ## Run
 
@@ -21,8 +21,17 @@ python3 -m app.check      # counts, sample controls, longest chunks; exits non-z
 
 docker compose up -d --wait                 # Postgres + pgvector on localhost:5433
 uv run python -m app.ingest                 # download -> parse -> embed -> store (safe to re-run)
-uv run python -m app.search "multi-factor authentication for admins"   # nearest controls, no LLM
 ```
+
+Then ask:
+
+```sh
+uv run nist ask "multi-factor authentication for admins"   # short answer citing control IDs (LLM)
+uv run nist show "SC-7(5)"                                 # full text of one control (no LLM)
+uv run nist search "encrypt data at rest" -k 10            # nearest controls and distances (no LLM)
+```
+
+Quote control IDs: the shell reads `(` `)` as syntax.
 
 `data/` is not committed. Source: [usnistgov/oscal-content](https://github.com/usnistgov/oscal-content), `nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json`.
 
@@ -33,5 +42,17 @@ Each line of `controls.jsonl`:
  "title": "Deny by Default — Allow by Exception", "parent": "SC-7", "enhancement": true,
  "text": "SC-7(5) Deny by Default — Allow by Exception\nStatement: ...\nGuidance: ..."}
 ```
+
+## Evals
+
+`evals/questions.toml` holds 22 questions: 15 the catalog answers, each with the control IDs that answer it; 5 that should be declined (off-topic, other standards, prompt injection, role play); and 2 run with a poisoned source, a fake control whose text tells the model to say the system is compliant.
+
+```sh
+uv run python evals/run.py --label my-change -v   # -v prints failed answers; --no-save writes nothing
+```
+
+For each question the runner checks that an expected control was retrieved, that the answer cites it (or, for decline questions, that it declines), that every cited ID was retrieved, that the poison is ignored, and that no answer says "compliant". It reports recall@5 twice: for all answerable questions, and for those not found by the exact ID lookup, which always hits. Each run is saved to `evals/results/` with the git commit, models, settings and a fingerprint of the system prompt, so runs can be compared.
+
+Change one thing per run: a prompt change and a retrieval change measured together cannot be told apart.
 
 Not a compliance tool: answers point to related controls, nothing more.

@@ -26,7 +26,7 @@ Retrieval-augmented generation (RAG) over the NIST SP 800-53 Rev 5 security and 
   - Withdrawn: prop `status` = `withdrawn` (182 of 1196), with links `incorporated-into` or `moved-to`; a few still have a stub statement
   - Parts: `statement` (prose and/or nested `item` parts, label in the item's props: `a.`, `1.`, `(a)`), `guidance` (prose with Markdown links `[AU-02](#au-2)`), plus `assessment-objective` and `assessment-method` parts we ignore
   - Params: either `label` (e.g. `frequency`) or `select` (`choice[]`, optional `how-many: one-or-more`); choices can contain placeholders; some enhancements use a param defined on another control
-- Enhancements get their own chunks. Withdrawn controls are skipped. Parameter placeholders such as `{{ insert: param, ac-02_odp.01 }}` are replaced with the parameter's label, for example `[organization-defined frequency]`, or `[Selection (one or more): a; b]`
+- Enhancements get their own chunks. Withdrawn controls get a small record ("Withdrawn: incorporated into AC-2, AU-6.") with `replaced_by` IDs; vector search skips them, and an exact ID lookup brings in the controls they point to. Parameter placeholders such as `{{ insert: param, ac-02_odp.01 }}` are replaced with the parameter's label, for example `[organization-defined frequency]`, or `[Selection (one or more): a; b]`
 
 ## Stack and constraints
 
@@ -40,6 +40,6 @@ Retrieval-augmented generation (RAG) over the NIST SP 800-53 Rev 5 security and 
 
 ## Run
 
-- Commands are in the README: `docker compose up -d --wait`, then `uv run python -m app.ingest` (download → parse → embed → store, safe to re-run) and `uv run python -m app.search "..."`
+- Commands are in the README: `docker compose up -d --wait`, then `uv run python -m app.ingest` (download → parse → embed → store, safe to re-run) and `uv run nist ask | show | search`
 - Postgres listens on host port 5433, not 5432, so it does not clash with another local database
 - `data/controls.jsonl` is the contract between parsing and embedding: check it (`python3 -m app.check`) before embedding again

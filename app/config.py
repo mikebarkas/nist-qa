@@ -11,6 +11,11 @@ EMBED_MODEL = os.environ.get("EMBED_MODEL", "nomic-embed-text")
 # chunk (PL-2) is about 1,400.
 EMBED_NUM_CTX = int(os.environ.get("EMBED_NUM_CTX", "2048"))
 
+CHAT_MODEL = os.environ.get("CHAT_MODEL", "llama3.1:8b")
+# Context window for chat, in tokens: system prompt + up to 5 controls of ~1,400 tokens
+# + the answer. Ollama's default is smaller and cuts the prompt silently.
+CHAT_NUM_CTX = int(os.environ.get("CHAT_NUM_CTX", "8192"))
+
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://nist:nist@localhost:5433/nist")
 
 # nomic-embed-text returns 768-dimension vectors.

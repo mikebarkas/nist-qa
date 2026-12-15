@@ -18,6 +18,11 @@ CREATE TABLE IF NOT EXISTS controls (
     embedding     vector({EMBED_DIM}) NOT NULL
 );
 
+-- Added with withdrawn controls (#7). CREATE TABLE IF NOT EXISTS does not change a
+-- table that already exists, so new columns are added here, safe to re-run.
+ALTER TABLE controls ADD COLUMN IF NOT EXISTS withdrawn boolean NOT NULL DEFAULT false;
+ALTER TABLE controls ADD COLUMN IF NOT EXISTS replaced_by text[] NOT NULL DEFAULT '{{}}';  -- ["AC-2", "AU-6"]
+
 -- Approximate nearest-neighbour index for cosine distance, the metric nomic-embed-text uses.
 CREATE INDEX IF NOT EXISTS controls_embedding_idx
     ON controls USING hnsw (embedding vector_cosine_ops);
