@@ -76,8 +76,8 @@ note = "A paraphrase of least privilege, without the term"
 [[question]]
 question = "We need to tell people how we use their personal information"
 answerable = true
-expected = ["PT-5"]
-note = "A privacy question: the PT family is part of Rev 5"
+expected = ["PT-5", "SC-42(4)"]
+note = "A privacy question: the PT family is part of Rev 5. SC-42(4) Notice of Collection also answers it (added in #10)"
 
 # --- Answerable: exact IDs (found by the exact lookup, not by vector search) ---
 
