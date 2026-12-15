@@ -5,7 +5,7 @@ Retrieval-augmented generation (RAG) over the NIST SP 800-53 Rev 5 security and 
 ## Roadmap
 
 1. **Ingest:** one chunk per control and per enhancement, with ID, family and title as metadata. Parse to JSONL first, then embed and store (done)
-2. **Search:** embeddings in pgvector; add keyword search when exact IDs like `SC-7(5)` are missed (hybrid)
+2. **Search:** embeddings in pgvector; exact lookup for IDs typed in a question; the question rewritten into the catalog's words before vector search (done). Keyword search (hybrid) later, for rare exact terms
 3. **Answer:** Ollama, grounded only in retrieved controls, cite control IDs, refuse when not found
 4. **Evals:** 20 questions with expected control IDs, recall@5, decline questions included
 5. **Providers and cost:** Anthropic and OpenAI next to Ollama; log tokens, latency and cost per question

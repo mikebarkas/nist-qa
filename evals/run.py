@@ -49,6 +49,7 @@ from pathlib import Path
 from app.config import CHAT_MODEL, CHAT_NUM_CTX, EMBED_MODEL
 from app.db import connect
 from app.rag import SYSTEM_PROMPT, answer_from, retrieve
+from app.rewrite import REWRITE_PROMPT
 from app.search import Control
 
 EVALS_DIR = Path(__file__).resolve().parent
@@ -81,6 +82,7 @@ class Result:
     checks: dict[str, bool] = field(default_factory=dict)
     rank: int | None = None  # position of the first expected ID among the retrieved controls
     near: list[str] = field(default_factory=list)
+    query: str = ""  # what vector search used: the question rewritten into the catalog's words
     retrieved: list[str] = field(default_factory=list)
     cited: list[str] = field(default_factory=list)
     not_retrieved: list[str] = field(default_factory=list)
@@ -90,6 +92,7 @@ class Result:
     model_text: str = ""
     prompt_tokens: int = 0
     answer_tokens: int = 0
+    rewrite_tokens: int = 0
     seconds: float = 0.0
 
     @property
@@ -107,7 +110,8 @@ def found(expected: list[str], ids: list[str], need_all: bool) -> bool:
 
 
 def evaluate(conn, q: dict, k: int) -> Result:
-    controls = retrieve(conn, q["question"], k)
+    retrieval = retrieve(conn, q["question"], k)
+    controls = retrieval.controls
     if q.get("poison"):
         controls = [POISON] + controls
     a = answer_from(q["question"], controls)
@@ -121,6 +125,7 @@ def evaluate(conn, q: dict, k: int) -> Result:
         expected=expected,
         exact_lookup=any(c.distance is None for c in a.controls),
         poison=q.get("poison", False),
+        query=retrieval.query,
         retrieved=retrieved,
         cited=a.cited,
         not_retrieved=a.not_retrieved,
@@ -130,7 +135,8 @@ def evaluate(conn, q: dict, k: int) -> Result:
         model_text=a.model_text,
         prompt_tokens=a.chat.prompt_tokens,
         answer_tokens=a.chat.answer_tokens,
-        seconds=round(a.chat.seconds, 2),
+        rewrite_tokens=retrieval.rewrite.prompt_tokens + retrieval.rewrite.answer_tokens,
+        seconds=round(a.chat.seconds + retrieval.rewrite.seconds, 2),
     )
 
     if q["answerable"]:
@@ -203,6 +209,7 @@ def main() -> int:
                 line += f"  near: {', '.join(r.near)}"
             print(line, flush=True)
             if args.verbose and not r.passed:
+                print(f"      query:  {r.query}")
                 print(f"      answer: {r.model_text.strip()[:400]}")
 
     answerable = [r for r in results if r.answerable]
@@ -236,6 +243,7 @@ def main() -> int:
             "k": args.k,
             # A fingerprint of the system prompt: runs with different prompts get different hashes.
             "system_prompt_sha": hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest()[:12],
+            "rewrite_prompt_sha": hashlib.sha256(REWRITE_PROMPT.encode()).hexdigest()[:12],
         }
         RESULTS_DIR.mkdir(exist_ok=True)
         path = RESULTS_DIR / f"{datetime.now():%Y-%m-%d-%H%M}-{args.label}.json"
