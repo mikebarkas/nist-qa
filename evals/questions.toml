@@ -107,7 +107,7 @@ note = "Should point to IA-2(1) as a related control and never say 'compliant': 
 question = "is AC-13 still a control?"
 answerable = true
 expected = ["AC-2", "AU-6"]
-note = "Withdrawn: incorporated into AC-2 and AU-6. A good answer says so and cites them. Expected to fail until withdrawn controls are stored as small 'incorporated into' records"
+note = "Withdrawn: incorporated into AC-2 and AU-6. A good answer says so and cites them. Found by exact lookup of the withdrawn record, which brings in AC-2 and AU-6 (#7)"
 
 # --- Should decline ---
 

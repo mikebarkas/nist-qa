@@ -2,7 +2,7 @@
 
 Question answering (RAG) over the NIST SP 800-53 Rev 5 security and privacy controls, from the official OSCAL JSON catalog. A learning project in plain Python: no frameworks.
 
-Status: ingest, answers with a local LLM (`nist ask`) and evals done: 16 of 22 eval questions pass. Next: ingest fixes and hybrid search, for the retrieval misses the evals found.
+Status: ingest, answers with a local LLM (`nist ask`) and evals done: 17 of 22 eval questions pass. Next: hybrid search, for the retrieval misses the evals found.
 
 ## Requirements
 
